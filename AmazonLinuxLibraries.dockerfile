@@ -163,12 +163,16 @@ RUN mkdir -p /home/export/bin /home/export/lib && \
     zip -r /home/aws-lambda-layer-osmtools-base.zip . && \
     rm -rf /home/export
 
+# Export the OSRM CLI tools and npm package. The binding directory ships the
+# same CLI binaries the npm package carries; since they are served from /opt/bin,
+# delete the duplicates and strip all remaining binaries to keep the layer small.
 RUN cd osrm-backend-${OSRM_VERSION} && \
     mkdir -p /home/export/nodejs/node_modules/@project-osrm/osrm/lib && \
     cp package.json /home/export/nodejs/node_modules/@project-osrm/osrm/ && \
     cp package-lock.json /home/export/nodejs/node_modules/@project-osrm/osrm/ && \
     cp lib/index.js /home/export/nodejs/node_modules/@project-osrm/osrm/lib/index.js && \
     cp -r lib/binding_napi_v8 /home/export/nodejs/node_modules/@project-osrm/osrm/lib && \
+    rm -f /home/export/nodejs/node_modules/@project-osrm/osrm/lib/binding_napi_v8/osrm-* && \
     mkdir -p /home/export/bin && \
     cp build/osrm-extract /home/export/bin/ && \
     cp build/osrm-partition /home/export/bin/ && \
@@ -177,6 +181,8 @@ RUN cd osrm-backend-${OSRM_VERSION} && \
     cp build/osrm-datastore /home/export/bin/ && \
     cp build/osrm-contract /home/export/bin/ && \
     cp build/osrm-components /home/export/bin/ && \
+    strip --strip-all /home/export/bin/osrm-* \
+      /home/export/nodejs/node_modules/@project-osrm/osrm/lib/binding_napi_v8/node_osrm.node && \
     cd /home/export && \
     zip -r /home/aws-lambda-layer-osmtools-osrm.zip . && \
     rm -rf /home/export
@@ -184,6 +190,7 @@ RUN cd osrm-backend-${OSRM_VERSION} && \
 RUN mkdir -p /home/export/bin && \
     cd tilemaker-${TILEMAKER_VERSION} && \
     cp build/tilemaker /home/export/bin/tilemaker && \
+    strip --strip-all /home/export/bin/tilemaker && \
     mkdir -p /home/export/lib && \
     cp /usr/local/lib/libshp.so.4 /home/export/lib/ && \
     cp /usr/lib64/libsqlite3.so.0 /home/export/lib/ && \
@@ -196,6 +203,7 @@ RUN mkdir -p /home/export/bin && \
 RUN mkdir -p /home/export/bin && \
     cd osmium-tool-1.18.0 && \
     cp build/src/osmium /home/export/bin/osmium && \
+    strip --strip-all /home/export/bin/osmium && \
     mkdir -p /home/export/lib && \
     cp /usr/lib64/liblz4.so.1 /home/export/lib/ && \
     cd /home/export && \
