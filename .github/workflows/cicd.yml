@@ -50,7 +50,7 @@ jobs:
           export LAYER_VERSION_BASE=$(aws lambda publish-layer-version \
             --layer-name aws-lambda-layer-osmtools-base \
             --description "OpenStreetMap C++ tools (base layer) available as an AWS Lambda Layer!" \
-            --compatible-runtimes "nodejs24.x" \
+            --compatible-runtimes "nodejs24.x" "nodejs26.x" \
             --license-info "https://github.com/HankieCodes/aws-lambda-layer-osmtools/blob/main/LICENSE.txt" \
             --compatible-architectures "x86_64" \
             --content "S3Bucket=aws-lambda-layer-osmtools,S3Key=aws-lambda-layer-osmtools-base.zip" \
@@ -58,7 +58,7 @@ jobs:
           export LAYER_VERSION_OSMIUM=$(aws lambda publish-layer-version \
             --layer-name aws-lambda-layer-osmtools-osmium \
             --description "OpenStreetMap C++ tools (osmium) available as an AWS Lambda Layer!" \
-            --compatible-runtimes "nodejs24.x" \
+            --compatible-runtimes "nodejs24.x" "nodejs26.x" \
             --license-info "https://github.com/HankieCodes/aws-lambda-layer-osmtools/blob/main/LICENSE.txt" \
             --compatible-architectures "x86_64" \
             --content "S3Bucket=aws-lambda-layer-osmtools,S3Key=aws-lambda-layer-osmtools-osmium.zip" \
@@ -66,7 +66,7 @@ jobs:
           export LAYER_VERSION_OSRM=$(aws lambda publish-layer-version \
             --layer-name aws-lambda-layer-osmtools-osrm \
             --description "OpenStreetMap C++ tools (osrm and node-osrm) available as an AWS Lambda Layer!" \
-            --compatible-runtimes "nodejs24.x" \
+            --compatible-runtimes "nodejs24.x" "nodejs26.x" \
             --license-info "https://github.com/HankieCodes/aws-lambda-layer-osmtools/blob/main/LICENSE.txt" \
             --compatible-architectures "x86_64" \
             --content "S3Bucket=aws-lambda-layer-osmtools,S3Key=aws-lambda-layer-osmtools-osrm.zip" \
@@ -74,7 +74,7 @@ jobs:
           export LAYER_VERSION_TILEMAKER=$(aws lambda publish-layer-version \
             --layer-name aws-lambda-layer-osmtools-tilemaker \
             --description "OpenStreetMap C++ tools (tilemaker) available as an AWS Lambda Layer!" \
-            --compatible-runtimes "nodejs24.x" \
+            --compatible-runtimes "nodejs24.x" "nodejs26.x" \
             --license-info "https://github.com/HankieCodes/aws-lambda-layer-osmtools/blob/main/LICENSE.txt" \
             --compatible-architectures "x86_64" \
             --content "S3Bucket=aws-lambda-layer-osmtools,S3Key=aws-lambda-layer-osmtools-tilemaker.zip" \

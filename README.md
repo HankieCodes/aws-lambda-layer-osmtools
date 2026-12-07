@@ -13,6 +13,10 @@ with precompiled C++ binaries ready to run on Amazon Linux 2023 (used by most La
    1. All tools require the `-base` layer.
    1. Then combine individual tools as additional layers.
 3. In `AWS Console > Lambda > (function) > Code > Layers`, paste this `Layer ARN`.
+4. Add the environment variables below:
+   | Key | Value |
+   | --- | --- |
+   | `AWS_LAMBDA_EXEC_WRAPPER` | `/opt/bin/osmtools-exec-wrapper` |
 4. Save your function :)
 
 | Layer | CLI Tools | Packages |

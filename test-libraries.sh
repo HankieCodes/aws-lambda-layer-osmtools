@@ -1,10 +1,8 @@
 #!/bin/bash
 set -e
 
-# Script to test the built Lambda layers
+# Script to test the built Lambda layers against the real Lambda Node runtimes.
 # Usage: ./test-libraries.sh
-
-export NODE_VERSION="24.23.0"
 
 # Check if zip files exist
 for layer in base osrm tilemaker osmium; do
@@ -14,74 +12,32 @@ for layer in base osrm tilemaker osmium; do
     fi
 done
 
-echo "Starting library tests using amazonlinux:2023..."
+echo "Extracting layers..."
+LAYERS_DIR="$(mktemp -d)"
+trap 'rm -rf "$LAYERS_DIR"' EXIT
+for layer in base osrm tilemaker osmium; do
+    unzip -q "build/aws-lambda-layer-osmtools-$layer.zip" -d "$LAYERS_DIR"
+done
 
-# Create a temporary Dockerfile for testing
-cat <<EOF > TestLibraries.dockerfile
-FROM --platform=linux/amd64 amazonlinux:2023
+for node_version in 24 26; do
+    image="public.ecr.aws/lambda/nodejs:${node_version}"
+    echo "Testing layers on ${image}..."
+    docker run --rm \
+        --platform linux/amd64 \
+        --entrypoint /bin/bash \
+        -v "$LAYERS_DIR:/opt:ro" \
+        "$image" -lc '
+            set -e
+            W=/opt/bin/osmtools-exec-wrapper
+            echo -n "osrm-extract: "; "$W" /opt/bin/osrm-extract --version
+            echo -n "osmium:       "; "$W" /opt/bin/osmium --version | head -n1
+            echo -n "tilemaker:    "; "$W" /opt/bin/tilemaker --help 2>&1 | head -n1
+            # OSRM 26.x is ESM-only; import it directly by absolute path.
+            echo -n "node binding: "; "$W" /var/lang/bin/node --input-type=module -e '\''
+                import OSRM from "file:///opt/nodejs/node_modules/@project-osrm/osrm/lib/index.js";
+                console.log(process.version, OSRM.version);
+            '\''
+        '
+done
 
-# Install Node.js and unzip
-RUN yum -y install unzip tar xz
-RUN curl -fsSL https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz -o node.tar.xz && \
-    tar -xf node.tar.xz --strip-components=1 -C /usr/local && \
-    rm node.tar.xz
-
-# Prepare /opt directory (mimicking Lambda environment)
-RUN mkdir -p /opt
-
-# Copy layers
-COPY build/aws-lambda-layer-osmtools-base.zip /tmp/base.zip
-COPY build/aws-lambda-layer-osmtools-osrm.zip /tmp/osrm.zip
-COPY build/aws-lambda-layer-osmtools-tilemaker.zip /tmp/tilemaker.zip
-COPY build/aws-lambda-layer-osmtools-osmium.zip /tmp/osmium.zip
-
-# Set environment variables for /opt
-ENV PATH="/opt/bin:\$PATH"
-ENV LD_LIBRARY_PATH="/opt/lib:\$LD_LIBRARY_PATH"
-ENV NODE_PATH="/opt/nodejs/node_modules"
-
-WORKDIR /test
-
-# Function to test OSRM layer (needs base)
-RUN echo "Testing OSRM layer..." && \
-    unzip /tmp/base.zip -d /opt && \
-    unzip /tmp/osrm.zip -d /opt && \
-    osrm-extract --version && \
-    node -e 'const mod = require("@project-osrm/osrm"); const OSRM = mod.default || mod; console.log("OSRM Version:", OSRM.version)' && \
-    rm -rf /opt/*
-
-# Function to test Tilemaker layer (needs base)
-RUN echo "Testing Tilemaker layer..." && \
-    unzip /tmp/base.zip -d /opt && \
-    unzip /tmp/tilemaker.zip -d /opt && \
-    tilemaker --help && \
-    rm -rf /opt/*
-
-# Function to test Osmium layer (needs base)
-RUN echo "Testing Osmium layer..." && \
-    unzip /tmp/base.zip -d /opt && \
-    unzip /tmp/osmium.zip -d /opt && \
-    osmium --version && \
-    rm -rf /opt/*
-
-# Final check: all together
-RUN echo "Testing all layers together..." && \
-    unzip -o /tmp/base.zip -d /opt && \
-    unzip -o /tmp/osrm.zip -d /opt && \
-    unzip -o /tmp/tilemaker.zip -d /opt && \
-    unzip -o /tmp/osmium.zip -d /opt && \
-    osrm-extract --version && \
-    osmium --version && \
-    tilemaker --help && \
-    node -e 'const mod = require("@project-osrm/osrm"); const OSRM = mod.default || mod; console.log("OSRM Version:", OSRM.version)'
-
-CMD ["echo", "All tests passed!"]
-EOF
-
-# Build and run the test container
-docker build -f TestLibraries.dockerfile -t lambda-layer-test .
-docker run --rm lambda-layer-test
-
-# Cleanup
-rm TestLibraries.dockerfile
 echo "Tests completed successfully."

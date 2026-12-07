@@ -141,7 +141,15 @@ RUN tar -xf tilemaker.tgz && \
     CXX=gcc14-g++ CC=gcc14-cc cmake .. && \
     cmake --build .
 
-RUN mkdir -p /home/export/lib && \
+RUN mkdir -p /home/export/bin /home/export/lib && \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      '# Put the layer-provided GCC 14 libstdc++ ahead of the runtime copy.' \
+      'export LD_LIBRARY_PATH="/opt/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"' \
+      'exec "$@"' \
+      > /home/export/bin/osmtools-exec-wrapper && \
+    chmod 0755 /home/export/bin/osmtools-exec-wrapper && \
+    cp -L /usr/lib64/libstdc++.so.6 /home/export/lib/libstdc++.so.6 && \
     cp /usr/lib64/libboost_program_options.so.1.75.0 /home/export/lib/ && \
     cp /usr/lib64/libboost_system.so.1.75.0 /home/export/lib/ && \
     cp /usr/lib64/libboost_iostreams.so.1.75.0 /home/export/lib/ && \
