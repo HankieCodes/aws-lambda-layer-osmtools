@@ -4,6 +4,8 @@ set -e
 # Script to test the built Lambda layers
 # Usage: ./test-libraries.sh
 
+export NODE_VERSION="24.23.0"
+
 # Check if zip files exist
 for layer in base osrm tilemaker osmium; do
     if [[ ! -f "build/aws-lambda-layer-osmtools-$layer.zip" ]]; then
@@ -20,7 +22,7 @@ FROM --platform=linux/amd64 amazonlinux:2023
 
 # Install Node.js and unzip
 RUN yum -y install unzip tar xz
-RUN curl -fsSL https://nodejs.org/dist/v22.15.0/node-v22.15.0-linux-x64.tar.xz -o node.tar.xz && \
+RUN curl -fsSL https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz -o node.tar.xz && \
     tar -xf node.tar.xz --strip-components=1 -C /usr/local && \
     rm node.tar.xz
 
@@ -45,7 +47,7 @@ RUN echo "Testing OSRM layer..." && \
     unzip /tmp/base.zip -d /opt && \
     unzip /tmp/osrm.zip -d /opt && \
     osrm-extract --version && \
-    node -e 'const OSRM = require("@project-osrm/osrm"); console.log("OSRM Version:", OSRM.version)' && \
+    node -e 'const mod = require("@project-osrm/osrm"); const OSRM = mod.default || mod; console.log("OSRM Version:", OSRM.version)' && \
     rm -rf /opt/*
 
 # Function to test Tilemaker layer (needs base)
@@ -71,7 +73,7 @@ RUN echo "Testing all layers together..." && \
     osrm-extract --version && \
     osmium --version && \
     tilemaker --help && \
-    node -e 'const OSRM = require("@project-osrm/osrm"); console.log("OSRM Version:", OSRM.version)'
+    node -e 'const mod = require("@project-osrm/osrm"); const OSRM = mod.default || mod; console.log("OSRM Version:", OSRM.version)'
 
 CMD ["echo", "All tests passed!"]
 EOF
